@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Classification System</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f2f6fc;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            max-width: 500px;
+            margin: auto;
+            border-radius: 12px;
+            box-shadow: 0 0 10px #ccc;
+        }
+
+        h1 {
+            color: #2457a7;
+        }
+
+        input, button {
+            margin: 15px;
+            padding: 12px;
+        }
+
+        button {
+            background: #2457a7;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #preview img {
+            width: 250px;
+            margin-top: 15px;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Image Classification System</h1>
+
+    <p>Upload an image to predict its category.</p>
+
+    <input type="file" id="imageUpload" accept="image/*">
+
+    <div id="preview"></div>
+
+    <button onclick="predictImage()">Predict Image</button>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+const MODEL_URL =
+"https://teachablemachine.withgoogle.com/models/1aBf0wnVG/";
+
+let model;
+let uploadedImage;
+
+async function loadModel() {
+    try {
+        model = await tmImage.load(
+            MODEL_URL + "model.json",
+            MODEL_URL + "metadata.json"
+        );
+
+        console.log("Model loaded successfully!");
+
+    } catch (error) {
+        document.getElementById("result").innerHTML =
+            "Error loading model. Please check the model URL.";
+        console.error(error);
+    }
+}
+
+document.getElementById("imageUpload")
+.addEventListener("change", function(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    uploadedImage = new Image();
+
+    uploadedImage.src = URL.createObjectURL(file);
+
+    uploadedImage.onload = function() {
+
+        document.getElementById("preview").innerHTML = "";
+        document.getElementById("preview")
+            .appendChild(uploadedImage);
+
+        document.getElementById("result").innerHTML = "";
+    };
+});
+
+async function predictImage() {
+
+    if (!model) {
+        alert("Model is still loading. Please wait.");
+        return;
+    }
+
+    if (!uploadedImage) {
+        alert("Please upload an image first!");
+        return;
+    }
+
+    const predictions = await model.predict(uploadedImage);
+
+    predictions.sort((a, b) =>
+        b.probability - a.probability
+    );
+
+    const best = predictions[0];
+
+    let output = "<h3>Prediction Result</h3>";
+
+    output += "<p>Class: " + best.className + "</p>";
+
+    output += "<p>Confidence: " +
+        (best.probability * 100).toFixed(2) +
+        "%</p>";
+
+    document.getElementById("result").innerHTML = output;
+}
+
+loadModel();
+
+</script>
+
+</body>
+</html>
